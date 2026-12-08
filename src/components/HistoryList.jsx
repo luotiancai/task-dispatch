@@ -17,19 +17,23 @@ export default function HistoryList({
 }) {
   const [expandedSet, setExpandedSet] = useState(new Set());
   const [page, setPage] = useState(0);
-  const [filterName, setFilterName] = useState('');
+  const [filterMemberKey, setFilterMemberKey] = useState('');
   const history = state?.history || [];
 
-  const allNames = [...new Set(history.map(h => h.name))].sort((a, b) => a.localeCompare(b));
+  const feMembers = state?.members?.fe || [];
+  const beMembers = state?.members?.be || [];
+  const allMembers = [...feMembers, ...beMembers];
+  const selectedMember = allMembers.find(m => `${m.type}:${m.id}` === filterMemberKey) || null;
+  const activeFilterKey = selectedMember ? `${selectedMember.type}:${selectedMember.id}` : '';
 
   const PAGE_SIZE = 10;
   const reversed = [...history].reverse().map((h, i) => ({
     h,
     realIdx: history.length - 1 - i,
-  })).filter(({ h }) => !filterName || h.name === filterName);
+  })).filter(({ h }) => !selectedMember || (h.type === selectedMember.type && h.name === selectedMember.name));
 
   const totalPages = Math.ceil(reversed.length / PAGE_SIZE);
-  const safePage = Math.min(page, totalPages - 1);
+  const safePage = Math.max(0, Math.min(page, totalPages - 1));
   const items = reversed.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
   const toggleExpand = (idx) => {
@@ -42,16 +46,27 @@ export default function HistoryList({
 
   return (
     <>
-      {allNames.length > 0 && (
+      {allMembers.length > 0 && (
         <div className="h-filter">
           <select
-            value={filterName}
-            onChange={e => { setFilterName(e.target.value); setPage(0); }}
+            value={activeFilterKey}
+            onChange={e => { setFilterMemberKey(e.target.value); setPage(0); }}
           >
             <option value="">全部人员</option>
-            {allNames.map(name => (
-              <option key={name} value={name}>{name}</option>
-            ))}
+            {feMembers.length > 0 && (
+              <optgroup label="前端 FE">
+                {feMembers.map(m => (
+                  <option key={`${m.type}:${m.id}`} value={`${m.type}:${m.id}`}>{m.name}</option>
+                ))}
+              </optgroup>
+            )}
+            {beMembers.length > 0 && (
+              <optgroup label="后端 BE">
+                {beMembers.map(m => (
+                  <option key={`${m.type}:${m.id}`} value={`${m.type}:${m.id}`}>{m.name}</option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
       )}
